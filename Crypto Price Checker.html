@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto &amp; Naira Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root {
+    --bg-primary: #f0ece4;
+    --bg-secondary: #e6e0d4;
+    --bg-card: #ffffff;
+    --text-primary: #1a1a2e;
+    --text-secondary: #4a4a6a;
+    --text-muted: #8888a0;
+    --accent: #e8572a;
+    --accent-glow: rgba(232, 87, 42, 0.25);
+    --accent-soft: #fff0eb;
+    --border: rgba(0,0,0,0.08);
+    --sol-color: #9945FF;
+    --bnb-color: #F3BA2F;
+    --eth-color: #627EEA;
+    --success: #2ecc71;
+    --naira-green: #008751;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  html.dark {
+    --bg-primary: #0d0d1a;
+    --bg-secondary: #161628;
+    --bg-card: #1c1c34;
+    --text-primary: #eeeef5;
+    --text-secondary: #b0b0cc;
+    --text-muted: #6a6a88;
+    --accent: #ff6b3d;
+    --accent-glow: rgba(255, 107, 61, 0.2);
+    --accent-soft: #2a1a14;
+    --border: rgba(255,255,255,0.06);
+    --naira-green: #34d399;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-pattern {
+    position: fixed; inset: 0; z-index: 0; opacity: 0.4;
+    background-image:
+      radial-gradient(circle at 20% 20%, var(--accent-glow) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(99,126,234,0.12) 0%, transparent 50%);
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 520px; margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  header {
+    text-align: center; padding: 24px 0 20px;
+    animation: fadeDown 0.6s ease;
+  }
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  header .logo-icon { font-size: 32px; margin-bottom: 8px; }
+  header h1 {
+    font-weight: 800; font-size: 1.6rem; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), #ff9966);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  header p { color: var(--text-muted); font-size: 0.85rem; margin-top: 4px; }
+
+  /* Mode Toggle */
+  .mode-toggle {
+    display: flex; gap: 4px;
+    background: var(--bg-secondary); border-radius: 14px;
+    padding: 4px; margin-bottom: 16px;
+    animation: fadeUp 0.4s ease backwards;
+  }
+  .mode-btn {
+    flex: 1; padding: 11px 10px; border: none; border-radius: 11px;
+    background: transparent; color: var(--text-muted);
+    font-family: 'Outfit', sans-serif; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: all 0.25s ease;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .mode-btn i { font-size: 0.78rem; }
+  .mode-btn.active {
+    background: var(--bg-card); color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .mode-btn:not(.active):hover { color: var(--text-secondary); }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    animation: fadeUp 0.5s ease backwards;
+  }
+  .card-label {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--text-muted);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-label i { font-size: 0.75rem; }
+
+  /* Crypto Options */
+  .crypto-options { display: flex; gap: 8px; }
+  .crypto-option {
+    flex: 1; padding: 12px 8px; border-radius: 12px;
+    border: 2px solid var(--border); background: transparent;
+    cursor: pointer; text-align: center; transition: all 0.25s ease;
+  }
+  .crypto-option:hover { border-color: var(--text-muted); transform: translateY(-1px); }
+  .crypto-option.active-sol { border-color: var(--sol-color); background: rgba(153,69,255,0.08); }
+  .crypto-option.active-bnb { border-color: var(--bnb-color); background: rgba(243,186,47,0.08); }
+  .crypto-option.active-eth { border-color: var(--eth-color); background: rgba(98,126,234,0.08); }
+  .crypto-option .coin-symbol {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 1rem; display: block; margin-bottom: 2px;
+  }
+  .crypto-option .coin-name { font-size: 0.65rem; color: var(--text-muted); font-weight: 500; }
+  .crypto-option.active-sol .coin-symbol { color: var(--sol-color); }
+  .crypto-option.active-bnb .coin-symbol { color: var(--bnb-color); }
+  .crypto-option.active-eth .coin-symbol { color: var(--eth-color); }
+
+  /* Inputs */
+  .input-group { margin-bottom: 14px; }
+  .input-group:last-child { margin-bottom: 0; }
+  .input-group label {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.78rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px;
+  }
+  .input-group label .hint { font-size: 0.65rem; color: var(--text-muted); font-weight: 400; }
+  .input-wrapper { position: relative; display: flex; align-items: center; }
+  .input-wrapper .prefix {
+    position: absolute; left: 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+    font-weight: 600; color: var(--text-muted); pointer-events: none; z-index: 2;
+  }
+  .input-wrapper input {
+    width: 100%; padding: 12px 14px 12px 42px;
+    border: 2px solid var(--border); border-radius: 10px;
+    background: var(--bg-primary); color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease; outline: none;
+  }
+  .input-wrapper input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .input-wrapper input::placeholder { color: var(--text-muted); font-weight: 400; }
+
+  /* Status */
+  .price-status {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    font-size: 0.72rem; font-weight: 500;
+  }
+  .price-status.live { background: rgba(46,204,113,0.1); color: var(--success); }
+  .price-status.loading { background: rgba(100,100,200,0.08); color: var(--text-muted); }
+  .price-status.error { background: rgba(232,87,42,0.1); color: var(--accent); }
+  .price-status i { font-size: 0.7rem; }
+
+  .refresh-btn {
+    background: none; border: none; color: var(--accent);
+    cursor: pointer; font-size: 0.72rem; font-weight: 600;
+    margin-left: auto; padding: 2px 6px; border-radius: 4px;
+    transition: background 0.2s; font-family: 'Outfit', sans-serif;
+  }
+  .refresh-btn:hover { background: var(--accent-glow); }
+  .refresh-btn i { margin-right: 3px; }
+  .spinning { animation: spin 1s linear infinite; }
+
+  .live-prices-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .live-price-chip {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
+    padding: 4px 10px; border-radius: 6px;
+    background: var(--bg-primary); border: 1px solid var(--border);
+    color: var(--text-secondary); font-weight: 500;
+  }
+
+  .toggle-manual {
+    background: none; border: 1px solid var(--border);
+    color: var(--text-muted); font-size: 0.68rem;
+    font-family: 'Outfit', sans-serif; font-weight: 500;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s;
+    margin-left: auto;
+  }
+  .toggle-manual:hover { border-color: var(--accent); color: var(--accent); }
+  .manual-inputs { margin-top: 14px; display: none; }
+  .manual-inputs.show { display: block; }
+
+  /* Results */
+  .result-grid { display: flex; flex-direction: column; gap: 10px; }
+  .result-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-radius: 12px;
+    background: var(--bg-primary); border: 1px solid var(--border);
+    transition: transform 0.2s ease;
+  }
+  .result-item:hover { transform: translateX(4px); }
+  .result-item .result-label { display: flex; align-items: center; gap: 10px; }
+  .result-item .result-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; font-family: 'JetBrains Mono', monospace;
+  }
+  .result-icon.crypto-icon { background: rgba(153,69,255,0.12); color: var(--sol-color); }
+  .result-icon.usd-icon { background: rgba(46,204,113,0.12); color: var(--success); }
+  .result-icon.ngn-icon { background: rgba(232,87,42,0.12); color: var(--accent); }
+  .result-item .result-currency { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); }
+  .result-item .result-full-name { font-size: 0.65rem; color: var(--text-muted); }
+  .result-item .result-value {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 1rem; color: var(--text-primary); text-align: right;
+  }
+  .result-item .result-value.placeholder-val { color: var(--text-muted); font-weight: 400; font-size: 0.85rem; }
+
+  /* FX Swap Button */
+  .fx-swap-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 2px solid var(--border); background: var(--bg-card);
+    color: var(--accent); cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    margin: -6px auto -6px; position: relative; z-index: 2;
+    transition: all 0.25s ease;
+  }
+  .fx-swap-btn:hover { border-color: var(--accent); transform: rotate(180deg); background: var(--accent-soft); }
+
+  /* Input Currency Toggle */
+  .input-currency-toggle {
+    display: flex; gap: 4px;
+    background: var(--bg-secondary); border-radius: 10px;
+    padding: 3px; margin-bottom: 14px;
+  }
+  .input-cur-btn {
+    flex: 1; padding: 8px 6px; border: none; border-radius: 8px;
+    background: transparent; color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .input-cur-btn.active {
+    background: var(--bg-card); color: var(--text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .input-cur-btn:not(.active):hover { color: var(--text-secondary); }
+
+  /* Section visibility */
+  .section-crypto { display: block; }
+  .section-fx { display: none; }
+  body.mode-fx .section-crypto { display: none; }
+  body.mode-fx .section-fx { display: block; }
+
+  footer {
+    text-align: center; margin-top: 24px;
+    font-size: 0.68rem; color: var(--text-muted);
+    animation: fadeUp 0.5s ease 0.4s backwards;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-pattern"></div>
+
+<div class="container">
+  <header>
+    <div class="logo-icon">⚡</div>
+    <h1>Crypto ↔ Naira</h1>
+    <p>Real-time crypto prices &amp; exchange rates</p>
+  </header>
+
+  <!-- Mode Toggle -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeCryptoBtn" onclick="setMode('crypto')">
+      <i class="fas fa-coins"></i> Crypto Price
+    </button>
+    <button class="mode-btn" id="modeFxBtn" onclick="setMode('fx')">
+      <i class="fas fa-exchange-alt"></i> USD ↔ Naira
+    </button>
+  </div>
+
+  <!-- ========== CRYPTO MODE ========== -->
+
+  <!-- Crypto Selector -->
+  <div class="card section-crypto">
+    <div class="card-label"><i class="fas fa-coins"></i> Select Crypto</div>
+    <div class="crypto-options">
+      <button class="crypto-option active-sol" data-coin="SOL" onclick="selectCoin('SOL')">
+        <span class="coin-symbol">SOL</span>
+        <span class="coin-name">Solana</span>
+      </button>
+      <button class="crypto-option" data-coin="BNB" onclick="selectCoin('BNB')">
+        <span class="coin-symbol">BNB</span>
+        <span class="coin-name">BNB Chain</span>
+      </button>
+      <button class="crypto-option" data-coin="ETH" onclick="selectCoin('ETH')">
+        <span class="coin-symbol">ETH</span>
+        <span class="coin-name">Ethereum</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Prices Card (Crypto) -->
+  <div class="card section-crypto">
+    <div class="card-label"><i class="fas fa-chart-line"></i> Prices</div>
+    <div id="priceStatus" class="price-status loading">
+      <i class="fas fa-spinner spinning"></i>
+      <span>Fetching live prices…</span>
+    </div>
+    <div class="live-prices-row" id="livePricesRow"></div>
+    <div style="display:flex;align-items:center;margin-top:10px;">
+      <button class="toggle-manual" id="toggleManualBtn" onclick="toggleManual()">
+        <i class="fas fa-pencil-alt"></i> Enter manually
+      </button>
+    </div>
+    <div class="manual-inputs" id="manualInputs">
+      <div class="input-group">
+        <label>
+          <span id="cryptoPriceLabel">SOL price (USD)</span>
+          <span class="hint">e.g. 145.50</span>
+        </label>
+        <div class="input-wrapper">
+          <span class="prefix">$</span>
+          <input type="number" id="cryptoPrice" placeholder="0.00" step="any" min="0" oninput="calculate()">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>
+          <span>USD → NGN rate</span>
+          <span class="hint">e.g. 1550</span>
+        </label>
+        <div class="input-wrapper">
+          <span class="prefix">₦</span>
+          <input type="number" id="ngnRate" placeholder="0.00" step="any" min="0" oninput="calculate()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Amount Input (Crypto) -->
+  <div class="card section-crypto">
+    <div class="card-label"><i class="fas fa-calculator"></i> Amount</div>
+    <div class="input-currency-toggle">
+      <button class="input-cur-btn active" id="inputCurSolBtn" onclick="setInputCurrency('sol')">
+        <span id="inputCurSolLabel">SOL</span>
+      </button>
+      <button class="input-cur-btn" id="inputCurUsdBtn" onclick="setInputCurrency('usd')">USD</button>
+      <button class="input-cur-btn" id="inputCurNgnBtn" onclick="setInputCurrency('ngn')">NGN</button>
+    </div>
+    <div class="input-group">
+      <label><span id="amountLabel">Amount of SOL</span></label>
+      <div class="input-wrapper">
+        <span class="prefix" id="amountPrefix">◎</span>
+        <input type="number" id="cryptoAmount" placeholder="0.00" step="any" min="0" oninput="calculate()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Results (Crypto) -->
+  <div class="card section-crypto">
+    <div class="card-label"><i class="fas fa-wallet"></i> Value</div>
+    <div class="result-grid">
+      <div class="result-item" id="resultRowSOL">
+        <div class="result-label">
+          <div class="result-icon crypto-icon" id="resultCryptoIcon">SOL</div>
+          <div>
+            <div class="result-currency" id="resultCryptoName">Solana</div>
+            <div class="result-full-name" id="resultCryptoTicker">SOL</div>
+          </div>
+        </div>
+        <div class="result-value placeholder-val" id="resultCrypto">—</div>
+      </div>
+      <div class="result-item" id="resultRowUSD">
+        <div class="result-label">
+          <div class="result-icon usd-icon">USD</div>
+          <div>
+            <div class="result-currency">US Dollar</div>
+            <div class="result-full-name">USD</div>
+          </div>
+        </div>
+        <div class="result-value placeholder-val" id="resultUSD">—</div>
+      </div>
+      <div class="result-item" id="resultRowNGN">
+        <div class="result-label">
+          <div class="result-icon ngn-icon">NGN</div>
+          <div>
+            <div class="result-currency">Nigerian Naira</div>
+            <div class="result-full-name">NGN</div>
+          </div>
+        </div>
+        <div class="result-value placeholder-val" id="resultNGN">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== FX MODE ========== -->
+
+  <!-- FX Rate Status -->
+  <div class="card section-fx">
+    <div class="card-label"><i class="fas fa-chart-line"></i> Exchange Rate</div>
+    <div id="fxStatus" class="price-status loading">
+      <i class="fas fa-spinner spinning"></i>
+      <span>Fetching rate…</span>
+    </div>
+    <div class="live-prices-row" id="fxRateChips"></div>
+    <div style="display:flex;align-items:center;margin-top:10px;">
+      <button class="toggle-manual" id="toggleFxManualBtn" onclick="toggleFxManual()">
+        <i class="fas fa-pencil-alt"></i> Enter manually
+      </button>
+    </div>
+    <div class="manual-inputs" id="fxManualInputs">
+      <div class="input-group">
+        <label>
+          <span>USD → NGN rate</span>
+          <span class="hint">e.g. 1550</span>
+        </label>
+        <div class="input-wrapper">
+          <span class="prefix">₦</span>
+          <input type="number" id="fxManualRate" placeholder="0.00" step="any" min="0" oninput="calculateFx()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FX Input -->
+  <div class="card section-fx">
+    <div class="card-label"><i class="fas fa-dollar-sign"></i> <span id="fxInputLabel">Enter USD amount</span></div>
+    <div class="input-group">
+      <div class="input-wrapper">
+        <span class="prefix" id="fxInputPrefix">$</span>
+        <input type="number" id="fxInput" placeholder="0.00" step="any" min="0" oninput="calculateFx()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Swap Button -->
+  <div class="section-fx" style="display:none;text-align:center;">
+    <button class="fx-swap-btn" onclick="swapFxDirection()" title="Swap direction">
+      <i class="fas fa-arrow-down-up-across-line"></i>
+    </button>
+  </div>
+
+  <!-- FX Results -->
+  <div class="card section-fx">
+    <div class="card-label"><i class="fas fa-wallet"></i> Converted Value</div>
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="result-label">
+          <div class="result-icon usd-icon" id="fxFromIcon">USD</div>
+          <div>
+            <div class="result-currency" id="fxFromCurrency">US Dollar</div>
+            <div class="result-full-name" id="fxFromCode">USD</div>
+          </div>
+        </div>
+        <div class="result-value placeholder-val" id="fxFromValue">—</div>
+      </div>
+      <div class="result-item" style="justify-content:center; padding:6px; background:transparent; border:none;">
+        <button class="fx-swap-btn" onclick="swapFxDirection()" title="Swap direction">
+          <i class="fas fa-arrows-up-down"></i>
+        </button>
+      </div>
+      <div class="result-item">
+        <div class="result-label">
+          <div class="result-icon ngn-icon" id="fxToIcon">NGN</div>
+          <div>
+            <div class="result-currency" id="fxToCurrency">Nigerian Naira</div>
+            <div class="result-full-name" id="fxToCode">NGN</div>
+          </div>
+        </div>
+        <div class="result-value placeholder-val" id="fxToValue">—</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Prices from CoinGecko API &middot; Rates may differ from exchanges
+  </footer>
+</div>
+
+<script>
+  // Dark mode
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.classList.add('dark');
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    document.documentElement.classList.toggle('dark', e.matches);
+  });
+
+  // ===== STATE =====
+  const coins = {
+    SOL: { name: 'Solana', id: 'solana', prefix: '◎', color: '#9945FF' },
+    BNB: { name: 'BNB Chain', id: 'binancecoin', prefix: 'BNB', color: '#F3BA2F' },
+    ETH: { name: 'Ethereum', id: 'ethereum', prefix: 'Ξ', color: '#627EEA' }
+  };
+
+  let currentMode = 'crypto'; // 'crypto' | 'fx'
+  let selectedCoin = 'SOL';
+  let liveMode = true;
+  let fxLiveMode = true;
+  let livePrices = {};
+  let liveNgnRate = 0; // USD→NGN
+  let fxDirection = 'usd-to-ngn'; // or 'ngn-to-usd'
+  let inputCurrency = 'sol'; // 'sol' | 'usd' | 'ngn'
+
+  // ===== INPUT CURRENCY TOGGLE =====
+  function setInputCurrency(cur) {
+    inputCurrency = cur;
+    document.getElementById('inputCurSolBtn').classList.toggle('active', cur === 'sol');
+    document.getElementById('inputCurUsdBtn').classList.toggle('active', cur === 'usd');
+    document.getElementById('inputCurNgnBtn').classList.toggle('active', cur === 'ngn');
+
+
+    // Update amount label and prefix
+    if (cur === 'sol') {
+      document.getElementById('amountLabel').textContent = 'Amount of ' + selectedCoin;
+      document.getElementById('amountPrefix').textContent = coins[selectedCoin].prefix;
+    } else if (cur === 'usd') {
+      document.getElementById('amountLabel').textContent = 'Amount in USD';
+      document.getElementById('amountPrefix').textContent = '$';
+    } else {
+      document.getElementById('amountLabel').textContent = 'Amount in Naira';
+      document.getElementById('amountPrefix').textContent = '₦';
+    }
+
+    document.getElementById('cryptoAmount').value = '';
+    calculate();
+  }
+
+  // ===== MODE SWITCH =====
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('modeCryptoBtn').classList.toggle('active', mode === 'crypto');
+    document.getElementById('modeFxBtn').classList.toggle('active', mode === 'fx');
+    document.body.classList.toggle('mode-fx', mode === 'fx');
+
+    if (mode === 'fx') {
+      updateFxStatusFromLive();
+      calculateFx();
+    }
+  }
+
+  // ===== CRYPTO MODE =====
+  const cryptoPriceInput = document.getElementById('cryptoPrice');
+  const ngnRateInput = document.getElementById('ngnRate');
+  const cryptoAmountInput = document.getElementById('cryptoAmount');
+  const priceStatus = document.getElementById('priceStatus');
+  const livePricesRow = document.getElementById('livePricesRow');
+  const manualInputs = document.getElementById('manualInputs');
+  const toggleManualBtn = document.getElementById('toggleManualBtn');
+
+  function selectCoin(coin) {
+    selectedCoin = coin;
+    document.querySelectorAll('.crypto-option').forEach(el => {
+      el.className = 'crypto-option';
+      if (el.dataset.coin === coin) el.classList.add('active-' + coin.toLowerCase());
+    });
+    document.getElementById('cryptoPriceLabel').textContent = coin + ' price (USD)';
+    document.getElementById('resultCryptoIcon').textContent = coin;
+    document.getElementById('resultCryptoIcon').style.background = hexToRgba(coins[coin].color, 0.12);
+    document.getElementById('resultCryptoIcon').style.color = coins[coin].color;
+    document.getElementById('resultCryptoName').textContent = coins[coin].name;
+    document.getElementById('resultCryptoTicker').textContent = coin;
+    document.getElementById('inputCurSolLabel').textContent = coin;
+    if (inputCurrency === 'sol') {
+      document.getElementById('amountLabel').textContent = 'Amount of ' + coin;
+      document.getElementById('amountPrefix').textContent = coins[coin].prefix;
+    }
+
+    if (livePrices[coin]) {
+      cryptoPriceInput.value = livePrices[coin].usd;
+      if (livePrices[coin].usd > 0) {
+        ngnRateInput.value = (livePrices[coin].ngn / livePrices[coin].usd).toFixed(2);
+      }
+    }
+    updateLivePriceChips();
+    calculate();
+  }
+
+  function hexToRgba(hex, a) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  function toggleManual() {
+    const showing = manualInputs.classList.contains('show');
+    if (showing) {
+      manualInputs.classList.remove('show');
+      toggleManualBtn.innerHTML = '<i class="fas fa-pencil-alt"></i> Enter manually';
+      liveMode = true;
+      if (livePrices[selectedCoin]) {
+        cryptoPriceInput.value = livePrices[selectedCoin].usd;
+        if (livePrices[selectedCoin].usd > 0)
+          ngnRateInput.value = (livePrices[selectedCoin].ngn / livePrices[selectedCoin].usd).toFixed(2);
+      }
+    } else {
+      manualInputs.classList.add('show');
+      toggleManualBtn.innerHTML = '<i class="fas fa-times"></i> Use live prices';
+      liveMode = false;
+    }
+    calculate();
+  }
+
+  function calculate() {
+    const amount = parseFloat(cryptoAmountInput.value);
+    let priceUSD, priceNGN, rateNGN;
+
+    if (liveMode && livePrices[selectedCoin]) {
+      priceUSD = livePrices[selectedCoin].usd;
+      priceNGN = livePrices[selectedCoin].ngn;
+      rateNGN = priceUSD > 0 ? priceNGN / priceUSD : 0;
+    } else {
+      priceUSD = parseFloat(cryptoPriceInput.value);
+      rateNGN = parseFloat(ngnRateInput.value);
+      priceNGN = priceUSD && rateNGN ? priceUSD * rateNGN : 0;
+    }
+
+    const rCrypto = document.getElementById('resultCrypto');
+    const rUSD = document.getElementById('resultUSD');
+    const rNGN = document.getElementById('resultNGN');
+
+    const noData = !amount || amount <= 0;
+    const noPriceUSD = !priceUSD || priceUSD <= 0;
+    const noPriceNGN = !priceNGN || priceNGN <= 0;
+
+    if (noData) {
+      rCrypto.textContent = '—'; rCrypto.className = 'result-value placeholder-val';
+      rUSD.textContent = '—';    rUSD.className = 'result-value placeholder-val';
+      rNGN.textContent = '—';    rNGN.className = 'result-value placeholder-val';
+      return;
+    }
+
+    if (noPriceUSD) {
+      rCrypto.textContent = '—'; rCrypto.className = 'result-value placeholder-val';
+      rUSD.textContent = '—';    rUSD.className = 'result-value placeholder-val';
+      rNGN.textContent = '—';    rNGN.className = 'result-value placeholder-val';
+      return;
+    }
+
+    if (inputCurrency === 'sol') {
+      const usdVal = amount * priceUSD;
+      const ngnVal = rateNGN ? usdVal * rateNGN : 0;
+      rCrypto.textContent = formatNum(amount) + ' ' + selectedCoin;
+      rCrypto.className = 'result-value';
+      rUSD.textContent = '$' + formatNum(usdVal);
+      rUSD.className = 'result-value';
+      rNGN.textContent = rateNGN > 0 ? '₦' + formatNum(ngnVal) : 'Need rate';
+      rNGN.className = rateNGN > 0 ? 'result-value' : 'result-value placeholder-val';
+
+    } else if (inputCurrency === 'usd') {
+      const solVal = amount / priceUSD;
+      const ngnVal = rateNGN ? amount * rateNGN : 0;
+      rCrypto.textContent = formatNum(solVal) + ' ' + selectedCoin;
+      rCrypto.className = 'result-value';
+      rUSD.textContent = '$' + formatNum(amount);
+      rUSD.className = 'result-value';
+      rNGN.textContent = rateNGN > 0 ? '₦' + formatNum(ngnVal) : 'Need rate';
+      rNGN.className = rateNGN > 0 ? 'result-value' : 'result-value placeholder-val';
+
+    } else { // ngn
+      const solVal = noPriceNGN ? 0 : amount / priceNGN;
+      const usdVal = rateNGN > 0 ? amount / rateNGN : 0;
+      rCrypto.textContent = solVal > 0 ? formatNum(solVal) + ' ' + selectedCoin : 'Need rate';
+      rCrypto.className = solVal > 0 ? 'result-value' : 'result-value placeholder-val';
+      rUSD.textContent = usdVal > 0 ? '$' + formatNum(usdVal) : 'Need rate';
+      rUSD.className = usdVal > 0 ? 'result-value' : 'result-value placeholder-val';
+      rNGN.textContent = '₦' + formatNum(amount);
+      rNGN.className = 'result-value';
+    }
+  }
+
+  function formatNum(n) {
+    if (n >= 1) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  }
+
+  function updateLivePriceChips() {
+    if (!Object.keys(livePrices).length) { livePricesRow.innerHTML = ''; return; }
+    const data = livePrices[selectedCoin];
+    if (!data) { livePricesRow.innerHTML = ''; return; }
+    const rate = data.usd > 0 ? (data.ngn / data.usd).toFixed(0) : '—';
+    livePricesRow.innerHTML =
+      '<span class="live-price-chip">1 '+selectedCoin+' = $'+formatNum(data.usd)+'</span>' +
+      '<span class="live-price-chip">1 '+selectedCoin+' = ₦'+formatNum(data.ngn)+'</span>' +
+      '<span class="live-price-chip">$1 = ₦'+rate+'</span>';
+  }
+
+  function setStatus(el, type, text, showRefresh) {
+    let icon = '';
+    if (type === 'live') icon = '<i class="fas fa-circle" style="font-size:6px;"></i>';
+    else if (type === 'loading') icon = '<i class="fas fa-spinner spinning"></i>';
+    else if (type === 'error') icon = '<i class="fas fa-exclamation-triangle"></i>';
+    el.className = 'price-status ' + type;
+    el.innerHTML = icon + '<span>' + text + '</span>' +
+      (showRefresh ? '<button class="refresh-btn" onclick="fetchPrices()"><i class="fas fa-sync-alt"></i> Refresh</button>' : '');
+  }
+
+  // ===== FX MODE =====
+  function toggleFxManual() {
+    const fxManualInputs = document.getElementById('fxManualInputs');
+    const btn = document.getElementById('toggleFxManualBtn');
+    const showing = fxManualInputs.classList.contains('show');
+    if (showing) {
+      fxManualInputs.classList.remove('show');
+      btn.innerHTML = '<i class="fas fa-pencil-alt"></i> Enter manually';
+      fxLiveMode = true;
+    } else {
+      fxManualInputs.classList.add('show');
+      btn.innerHTML = '<i class="fas fa-times"></i> Use live rate';
+      fxLiveMode = false;
+      if (liveNgnRate > 0) document.getElementById('fxManualRate').value = liveNgnRate.toFixed(2);
+    }
+    calculateFx();
+  }
+
+  function swapFxDirection() {
+    fxDirection = fxDirection === 'usd-to-ngn' ? 'ngn-to-usd' : 'usd-to-ngn';
+    const isUsdToNgn = fxDirection === 'usd-to-ngn';
+
+    document.getElementById('fxInputLabel').textContent = isUsdToNgn ? 'Enter USD amount' : 'Enter Naira amount';
+    document.getElementById('fxInputPrefix').textContent = isUsdToNgn ? '$' : '₦';
+    document.getElementById('fxInput').placeholder = '0.00';
+
+    // Top result = source
+    document.getElementById('fxFromIcon').textContent = isUsdToNgn ? 'USD' : 'NGN';
+    document.getElementById('fxFromCurrency').textContent = isUsdToNgn ? 'US Dollar' : 'Nigerian Naira';
+    document.getElementById('fxFromCode').textContent = isUsdToNgn ? 'USD' : 'NGN';
+    const fromIcon = document.getElementById('fxFromIcon');
+    fromIcon.className = isUsdToNgn ? 'result-icon usd-icon' : 'result-icon ngn-icon';
+
+    // Bottom result = target
+    document.getElementById('fxToIcon').textContent = isUsdToNgn ? 'NGN' : 'USD';
+    document.getElementById('fxToCurrency').textContent = isUsdToNgn ? 'Nigerian Naira' : 'US Dollar';
+    document.getElementById('fxToCode').textContent = isUsdToNgn ? 'NGN' : 'USD';
+    const toIcon = document.getElementById('fxToIcon');
+    toIcon.className = isUsdToNgn ? 'result-icon ngn-icon' : 'result-icon usd-icon';
+
+    calculateFx();
+  }
+
+  function updateFxStatusFromLive() {
+    const fxStatus = document.getElementById('fxStatus');
+    const fxChips = document.getElementById('fxRateChips');
+
+    if (liveNgnRate > 0) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setStatus(fxStatus, 'live', 'Rate updated at ' + timeStr, true);
+      fxChips.innerHTML =
+        '<span class="live-price-chip">$1 = ₦' + formatNum(liveNgnRate) + '</span>' +
+        '<span class="live-price-chip">₦1 = $' + (1/liveNgnRate).toFixed(6) + '</span>';
+    } else {
+      setStatus(fxStatus, 'error', 'Could not fetch rate — enter manually', false);
+      document.getElementById('fxManualInputs').classList.add('show');
+      document.getElementById('toggleFxManualBtn').innerHTML = '<i class="fas fa-times"></i> Use live rate';
+      fxLiveMode = false;
+    }
+  }
+
+  function calculateFx() {
+    const input = parseFloat(document.getElementById('fxInput').value);
+    const rate = fxLiveMode ? liveNgnRate : parseFloat(document.getElementById('fxManualRate').value);
+
+    const fromEl = document.getElementById('fxFromValue');
+    const toEl = document.getElementById('fxToValue');
+
+    if (!input || input <= 0 || !rate || rate <= 0) {
+      fromEl.textContent = '—'; fromEl.className = 'result-value placeholder-val';
+      toEl.textContent = '—';   toEl.className = 'result-value placeholder-val';
+      return;
+    }
+
+    if (fxDirection === 'usd-to-ngn') {
+      fromEl.textContent = '$' + formatNum(input);
+      fromEl.className = 'result-value';
+      toEl.textContent = '₦' + formatNum(input * rate);
+      toEl.className = 'result-value';
+    } else {
+      fromEl.textContent = '₦' + formatNum(input);
+      fromEl.className = 'result-value';
+      toEl.textContent = '$' + formatNum(input / rate);
+      toEl.className = 'result-value';
+    }
+  }
+
+  // ===== FETCH =====
+  async function fetchPrices() {
+    setStatus(priceStatus, 'loading', 'Fetching live prices…', false);
+    setStatus(document.getElementById('fxStatus'), 'loading', 'Fetching rate…', false);
+
+    try {
+      const ids = 'solana,binancecoin,ethereum';
+      const url = 'https://api.coingecko.com/api/v3/simple/price?ids=' + ids + '&vs_currencies=usd,ngn';
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('API returned ' + resp.status);
+      const data = await resp.json();
+
+      livePrices.SOL = { usd: data.solana.usd, ngn: data.solana.ngn };
+      livePrices.BNB = { usd: data.binancecoin.usd, ngn: data.binancecoin.ngn };
+      livePrices.ETH = { usd: data.ethereum.usd, ngn: data.ethereum.ngn };
+
+      // Derive NGN rate from any coin
+      if (livePrices.SOL.usd > 0) {
+        liveNgnRate = livePrices.SOL.ngn / livePrices.SOL.usd;
+      }
+
+      cryptoPriceInput.value = livePrices[selectedCoin].usd;
+      if (livePrices[selectedCoin].usd > 0) {
+        ngnRateInput.value = (livePrices[selectedCoin].ngn / livePrices[selectedCoin].usd).toFixed(2);
+      }
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setStatus(priceStatus, 'live', 'Live prices updated at ' + timeStr, true);
+      updateLivePriceChips();
+      calculate();
+
+      // Also update FX mode
+      updateFxStatusFromLive();
+      calculateFx();
+
+    } catch (err) {
+      setStatus(priceStatus, 'error', 'Could not fetch prices — enter manually', true);
+      manualInputs.classList.add('show');
+      toggleManualBtn.innerHTML = '<i class="fas fa-times"></i> Hide manual inputs';
+      liveMode = false;
+
+      setStatus(document.getElementById('fxStatus'), 'error', 'Could not fetch rate — enter manually', true);
+      document.getElementById('fxManualInputs').classList.add('show');
+      document.getElementById('toggleFxManualBtn').innerHTML = '<i class="fas fa-times"></i> Use live rate';
+      fxLiveMode = false;
+    }
+  }
+
+  // Init
+  fetchPrices();
+</script>
+</body>
+</html>
